@@ -72,10 +72,9 @@ function architecture() {
   s.text(0, 40, "LIVE DEMO", 20, "#1971c2");
   s.box("sqlite", 280, 60, 200, 80, "SQLite\ndemo shop data", GRAY);
   s.box("mcp", 580, 60, 200, 80, "MCP server\nshop tools", BLUE);
-  s.box("screen", 0, 240, 200, 80, "Chat screen\ncustomer types here", BLUE);
+  s.box("screen", 0, 225, 200, 110, "Work screen (Gradio)\ntickets, agent steps,\nApprove / Reject", BLUE);
   s.box("api", 280, 240, 200, 80, "FastAPI", BLUE);
   s.box("live", 580, 240, 200, 80, "Live adapter\nruns the chosen tool", BLUE);
-  s.box("approve", 280, 420, 200, 80, "Approval screen\na person decides", RED);
 
   s.text(0, 580, "BENCHMARK", 20, "#2f9e44");
   s.box("results", 0, 630, 200, 90, "Saved run files\nscores, chats, config", GRAY);
@@ -95,7 +94,7 @@ function architecture() {
   s.box("groq", 1700, 440, 220, 90, "Groq free API\nquick trials, live demo", PURPLE);
   s.box("trace", 1400, 550, 200, 80, "Langfuse\ntraces, tokens, time", GRAY);
 
-  s.arrow("screen.r", "api.l"); s.arrow("api.r", "live.l"); s.arrow("approve.t", "api.b", "yes / no");
+  s.arrow("screen.r", "api.l"); s.arrow("api.r", "live.l");
   s.arrow("live.t", "mcp.b", "tool call"); s.arrow("mcp.l", "sqlite.r");
   s.arrow("live.r", "core.l", "", { via: [[840, 280], [840, 390]] });
   s.arrow("tau.r", "taua.l"); s.arrow("tau.l", "results.r");
@@ -115,11 +114,11 @@ function architecture() {
 
 function flow() {
   const s = scene();
-  s.text(0, -90, "Flow: one message through the agent", 32);
-  s.text(0, -42, "One run of the core makes one decision. A full chat is many runs.", 16, "#495057");
+  s.text(0, -90, "Flow: one ticket through the agent", 32);
+  s.text(0, -42, "One run of the core makes one decision. A full ticket is many runs.", 16, "#495057");
 
-  s.ellipse("start", 400, 10, 240, 70, "New message\nor tool result", GREEN);
-  s.box("understand", 400, 130, 240, 70, "Understand\nread the chat so far", YELLOW);
+  s.ellipse("start", 400, 10, 240, 70, "New ticket\nor customer answer", GREEN);
+  s.box("understand", 400, 130, 240, 70, "Understand\nread the ticket so far", YELLOW);
   s.box("decide", 400, 260, 240, 70, "Decide\nmodel picks one next step", YELLOW);
   s.diamond("pass", 390, 390, 260, 140, "All checks\npass?", RED);
   s.diamond("retry", 40, 390, 240, 140, "Tries left?", RED);
@@ -127,7 +126,7 @@ function flow() {
   s.diamond("kind", 390, 590, 260, 140, "Reply or\ntool call?", YELLOW);
   s.box("reply", 800, 620, 240, 80, "Send reply\nto the customer", GREEN);
   s.diamond("risky", 390, 790, 260, 140, "Above limit?\n(live demo)", RED);
-  s.box("person", 800, 820, 240, 80, "A person clicks\nApprove or Reject", RED);
+  s.box("person", 800, 820, 240, 80, "Staff clicks\nApprove or Reject", RED);
   s.box("run", 400, 990, 240, 70, "Adapter runs the tool", BLUE);
   s.box("result", 400, 1120, 240, 70, "Tool result\ndid the change work?", BLUE);
 
@@ -135,20 +134,26 @@ function flow() {
   s.arrow("pass.l", "retry.r", "no"); s.arrow("retry.t", "decide.l", "yes, with\nthe reason", { via: [[160, 295], [330, 295]] });
   s.arrow("retry.b", "stop.t", "no"); s.arrow("pass.b", "kind.t", "yes");
   s.arrow("kind.r", "reply.l", "reply"); s.arrow("kind.b", "risky.t", "tool call");
+  s.arrow("reply.t", "start.r", "customer answers\nin the ticket", { via: [[920, 440], [920, 45]] });
   s.arrow("risky.r", "person.l", "yes"); s.arrow("risky.b", "run.t", "no");
   s.arrow("person.t", "reply.b", "rejected"); s.arrow("person.b", "run.r", "approved", { via: [[920, 1025], [700, 1025]] });
   s.arrow("run.b", "result.t");
   s.arrow("result.l", "understand.l", "next run", { via: [[-40, 1155], [-40, 165]] });
 
-  s.card("checks", 1160, 10, 520, 300, ["THE 7 CHECKS", "",
+  s.card("checks", 1160, 10, 520, 230, ["THE 7 CHECKS", "",
     "1. Input is valid", "2. ID came from the customer or a tool", "3. Customer is identified",
     "4. Data belongs to this customer", "5. Customer said yes, before any change",
     "6. The rules allow it", "7. Not the same call again"], RED);
-  s.card("example", 1160, 370, 520, 460, ["EXAMPLE: exchange a keyboard", "Each line is one run of the core.", "",
+  s.card("example", 1160, 270, 520, 370, ["EXAMPLE: exchange a keyboard", "Each line is one run of the core.", "",
     "1. Reply: ask for the email", "2. Tool: find_user_id_by_email", "3. Tool: get_user_details",
     "4. Tool: get_order_details", "5. Tool: get_product_details", "6. Reply: new item and price, ask for yes", "",
     "Customer says yes.", "",
     "7. Tool: exchange_delivered_order_items", "8. Result says 'exchange requested'.", "    Reply: tell the customer it is done"], GREEN);
+  s.card("status", 1160, 670, 520, 190, ["TICKET STATUS", "",
+    "Working: the agent is deciding or running a tool", "Waiting for customer: needs an answer or a yes",
+    "Needs approval: staff must click", "Done: the change is confirmed", "Refused: the rules do not allow it"], BLUE);
+  s.card("yes", 1160, 890, 520, 170, ["TWO DIFFERENT CHECKS", "",
+    "Customer yes: before every change", "Staff approval: only for risky actions,", "    after all 7 checks pass"], YELLOW);
   return s.out;
 }
 
@@ -164,49 +169,56 @@ function schema() {
   s.card("products", 1680, 40, 240, 270, ["PRODUCTS", "", "product_id  PK", "name"], GREEN);
   s.card("methods", 0, 420, 280, 230, ["PAYMENT_METHODS", "", "payment_method_id  PK", "user_id  FK", "source: card, paypal, gift", "brand, last_four", "balance (gift card)"], BLUE);
   s.card("payments", 420, 420, 280, 230, ["PAYMENTS", "", "payment_id  PK", "order_id  FK", "payment_method_id  FK", "type: payment, refund", "amount"], BLUE);
-  s.card("conv", 0, 760, 280, 230, ["CONVERSATIONS", "", "conversation_id  PK", "user_id  FK, empty until", "the customer is identified"], YELLOW);
-  s.card("msgs", 420, 760, 280, 230, ["MESSAGES", "", "message_id  PK", "conversation_id  FK", "role, content", "tool_name, arguments", "created_at"], YELLOW);
-  s.card("approvals", 0, 1100, 280, 230, ["APPROVALS", "", "approval_id  PK", "conversation_id  FK", "tool_name, arguments", "status: pending,", "approved, rejected", "decided_at"], RED);
+
+  s.card("msgs", 0, 780, 280, 260, ["MESSAGES", "", "message_id  PK", "ticket_id  FK", "role: customer, agent", "content", "created_at"], YELLOW);
+  s.card("tickets", 420, 780, 280, 260, ["TICKETS", "", "ticket_id  PK", "user_id  FK, empty until", "the customer is identified", "status: working,", "waiting for customer,", "needs approval, done,", "refused", "created_at"], YELLOW);
+  s.card("steps", 840, 780, 280, 260, ["STEPS", "", "step_id  PK", "ticket_id  FK", "kind: reply, tool call", "tool_name", "arguments (JSON)", "result (JSON), empty", "if a check blocked it", "created_at"], YELLOW);
+  s.card("approvals", 1260, 780, 280, 260, ["APPROVALS", "", "approval_id  PK", "step_id  FK", "before (JSON)", "after (JSON)", "status: pending,", "approved, rejected", "decided_at"], RED);
+  s.card("checks", 840, 1150, 280, 200, ["STEP_CHECKS", "", "step_check_id  PK", "step_id  FK", "name", "passed", "reason"], RED);
 
   const many = "1 to many";
   s.arrow("users.r", "orders.l", many); s.arrow("orders.r", "items.l", many);
   s.arrow("variants.l", "items.r", many); s.arrow("products.l", "variants.r", many);
   s.arrow("users.b", "methods.t", many); s.arrow("orders.b", "payments.t", many); s.arrow("methods.r", "payments.l", many);
-  s.arrow("users.l", "conv.l", many, { via: [[-90, 175], [-90, 875]] });
-  s.arrow("conv.r", "msgs.l", many); s.arrow("conv.b", "approvals.t", many);
+  s.arrow("users.l", "tickets.t", many, { via: [[-90, 175], [-90, 715], [400, 715], [560, 715]] });
+  s.arrow("tickets.l", "msgs.r", many); s.arrow("tickets.r", "steps.l", many);
+  s.arrow("steps.r", "approvals.l", "1 to 0 or 1"); s.arrow("steps.b", "checks.t", many);
 
   s.text(840, 440, "Blue: customers and orders", 18); s.text(840, 475, "Green: what the shop sells", 18);
-  s.text(840, 510, "Yellow: chats", 18); s.text(840, 545, "Red: actions waiting for a person", 18);
+  s.text(840, 510, "Yellow: tickets and what the agent did", 18); s.text(840, 545, "Red: checks and staff approval", 18);
   return s.out;
 }
 
 function api() {
   const s = scene();
   s.text(0, -90, "API: live demo", 32);
-  s.text(0, -42, "Proposed. Tool names are the same as in tau-bench retail, so the core sees the same tools in both places.", 16, "#495057");
+  s.text(0, -42, "Proposed. No login, because all shop data is made up. Tool names are the same as in tau-bench retail.", 16, "#495057");
 
-  s.text(300, 10, "HTTP (FastAPI)", 20, "#1971c2"); s.text(1140, 10, "TOOLS (MCP server)", 20, "#2f9e44");
-  s.box("chat", 0, 120, 180, 80, "Chat screen", BLUE);
-  s.box("person", 0, 510, 180, 80, "Approval screen", RED);
-  s.box("ops", 0, 770, 180, 80, "Docker health check", GRAY);
+  s.text(0, 10, "WORK SCREEN", 20, "#1971c2"); s.text(300, 10, "HTTP (FastAPI)", 20, "#1971c2"); s.text(1140, 10, "TOOLS (MCP server)", 20, "#2f9e44");
+  s.box("listbox", 0, 160, 180, 80, "Ticket list", BLUE);
+  s.box("open", 0, 472, 180, 80, "Agent steps\nand replies", BLUE);
+  s.box("action", 0, 715, 180, 80, "Action box\nApprove / Reject", RED);
+  s.box("ops", 0, 865, 180, 80, "Docker health check", GRAY);
 
-  s.card("post", 300, 60, 420, 200, ["POST /chat", "", "in:  conversation_id (empty at first), message", "out: conversation_id, reply,", "       status: answered or waiting_for_approval,", "       approval_id (if waiting)"], BLUE);
-  s.card("get", 300, 290, 420, 110, ["GET /conversations/{id}", "", "out: messages, status"], BLUE);
-  s.card("list", 300, 430, 420, 110, ["GET /approvals?status=pending   (staff key)", "", "out: list of waiting actions"], RED);
-  s.card("decide", 300, 570, 420, 140, ["POST /approvals/{id}/decision   (staff key)", "", "in:  decision: approve or reject", "out: status"], RED);
-  s.card("health", 300, 740, 420, 140, ["GET /health", "", "out: status: ok"], GRAY);
-  s.card("errors", 300, 910, 420, 170, ["ERRORS", "", "401 staff key missing or wrong", "404 id not found", "409 approval already decided", "422 input is not valid"], WHITE);
+  s.card("create", 300, 60, 420, 130, ["POST /tickets", "", "in:  message", "out: ticket_id, status: working"], BLUE);
+  s.card("list", 300, 220, 420, 110, ["GET /tickets", "", "out: list of ticket_id, first message, status"], BLUE);
+  s.card("one", 300, 360, 420, 140, ["GET /tickets/{id}   (repeat while working)", "", "out: status, messages, steps, checks,", "       approval: what changes, before and after"], BLUE);
+  s.card("answer", 300, 530, 420, 130, ["POST /tickets/{id}/messages", "", "in:  message (customer answer or yes)", "out: status: working"], BLUE);
+  s.card("decide", 300, 690, 420, 130, ["POST /approvals/{id}/decision", "", "in:  decision: approve or reject", "out: status"], RED);
+  s.card("health", 300, 850, 420, 110, ["GET /health", "", "out: status: ok"], GRAY);
+  s.card("errors", 300, 990, 420, 150, ["ERRORS", "", "404 id not found", "409 already decided, or ticket is closed", "422 input is not valid"], WHITE);
 
   s.box("live", 840, 360, 180, 110, "Live adapter\n+ core", YELLOW);
 
   s.card("read", 1140, 60, 420, 250, ["READ", "", "find_user_id_by_email", "find_user_id_by_name_zip", "get_user_details", "get_order_details", "get_product_details", "get_item_details", "list_all_product_types"], GREEN);
-  s.card("write", 1140, 340, 420, 250, ["WRITE   (needs a clear yes first)", "", "cancel_pending_order", "modify_pending_order_address", "modify_pending_order_items", "modify_pending_order_payment", "modify_user_address", "exchange_delivered_order_items", "return_delivered_order_items"], RED);
+  s.card("write", 1140, 340, 420, 250, ["WRITE   (needs a clear customer yes first)", "", "cancel_pending_order", "modify_pending_order_address", "modify_pending_order_items", "modify_pending_order_payment", "modify_user_address", "exchange_delivered_order_items", "return_delivered_order_items"], RED);
   s.card("other", 1140, 620, 420, 120, ["OTHER", "", "calculate", "transfer_to_human_agents"], GRAY);
 
-  s.arrow("chat.r", "post.l"); s.arrow("chat.r", "get.l", "", { via: [[240, 160], [240, 345]] });
-  s.arrow("person.r", "list.l", "", { via: [[240, 550], [240, 485]] }); s.arrow("person.r", "decide.l", "", { via: [[240, 550], [240, 640]] });
-  s.arrow("ops.r", "health.l");
-  s.arrow("post.r", "live.t", "", { via: [[930, 160]] }); s.arrow("decide.r", "live.b", "approved", { via: [[930, 640], [930, 540]] });
+  s.arrow("listbox.r", "create.l", "", { via: [[240, 200], [240, 125]] }); s.arrow("listbox.r", "list.l", "", { via: [[240, 200], [240, 275]] });
+  s.arrow("open.r", "one.l", "", { via: [[240, 512], [240, 430]] }); s.arrow("open.r", "answer.l", "", { via: [[240, 512], [240, 595]] });
+  s.arrow("action.r", "decide.l"); s.arrow("ops.r", "health.l");
+  s.arrow("create.r", "live.t", "", { via: [[930, 125]] }); s.arrow("answer.r", "live.b", "", { via: [[930, 595]] });
+  s.arrow("decide.r", "live.b", "approved", { via: [[930, 755], [930, 620]] });
   s.arrow("live.r", "read.l", "", { via: [[1080, 415], [1080, 185]] });
   s.arrow("live.r", "write.l", "", { via: [[1080, 415], [1080, 465]] });
   s.arrow("live.r", "other.l", "", { via: [[1080, 415], [1080, 680]] });
