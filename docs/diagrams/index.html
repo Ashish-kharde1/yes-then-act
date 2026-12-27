@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reliable Support Agent: design</title>
+<title>YesThenAct: design</title>
 <link rel="stylesheet" href="https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/index.css">
 <style>
   body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 16px system-ui, sans-serif; }
@@ -56,29 +56,29 @@ function scene() {
       shape("rectangle", id, x, y, w, h, ["", ...lines].map((l) => "  " + l).join("\n"), color, { textAlign: "left", verticalAlign: "top" }),
     text: (x, y, text, fontSize = 16, strokeColor = "#1e1e1e") => out.push({ type: "text", x, y, text, fontSize, strokeColor }),
     // from and to are "id.side", with side one of l r t b. "id.r.20" starts 20 lower. via lists corner points in between.
-    arrow: (from, to, text, { via = [], dashed = false } = {}) => {
+    arrow: (from, to, text, { via = [], dashed = false, both = false } = {}) => {
       const pts = [side(...from.split(".")), ...via, side(...to.split("."))], [x, y] = pts[0];
       out.push({ type: "arrow", x, y, points: pts.map(([px, py]) => [px - x, py - y]),
-        strokeStyle: dashed ? "dashed" : "solid", ...(text && { label: { text, fontSize: 14 } }) });
+        strokeStyle: dashed ? "dashed" : "solid", ...(both && { startArrowhead: "arrow" }), ...(text && { label: { text, fontSize: 14 } }) });
     },
   };
 }
 
 function architecture() {
   const s = scene();
-  s.text(0, -70, "Architecture", 32);
-  s.text(0, -22, "Planned design. The same core is used by the live demo and by the benchmark.", 16, "#495057");
+  s.text(0, -70, "Architecture: from a ticket to a proven result", 32);
+  s.text(0, -22, "Planned design. The live demo and the benchmark use the same core, so the tested agent is the one people try. Two-way arrows: a request and its answer.", 16, "#495057");
 
   s.text(0, 40, "LIVE DEMO", 20, "#1971c2");
-  s.box("sqlite", 280, 60, 200, 80, "SQLite\ndemo shop data", GRAY);
+  s.box("sqlite", 280, 60, 200, 80, "SQLite\nshop data, tickets", GRAY);
   s.box("mcp", 580, 60, 200, 80, "MCP server\nshop tools", BLUE);
   s.box("screen", 0, 225, 200, 110, "Work screen (Gradio)\ntickets, agent steps,\nApprove / Reject", BLUE);
   s.box("api", 280, 240, 200, 80, "FastAPI", BLUE);
-  s.box("live", 580, 240, 200, 80, "Live adapter\nruns the chosen tool", BLUE);
+  s.box("live", 580, 240, 200, 80, "Live adapter\nasks staff if risky,\nthen runs the tool", BLUE);
 
   s.text(0, 580, "BENCHMARK", 20, "#2f9e44");
   s.box("results", 0, 630, 200, 90, "Saved run files\nscores, chats, config", GRAY);
-  s.box("tau", 280, 630, 200, 90, "tau-bench\ncustomer, shop tools,\nscoring", GREEN);
+  s.box("tau", 280, 630, 200, 90, "tau-bench\nAI customer, shop\ntools, scoring", GREEN);
   s.box("taua", 580, 630, 200, 90, "tau-bench adapter\nignores the answers", GREEN);
 
   s.box("core", 900, 60, 400, 660, "", "#fff9db");
@@ -90,25 +90,41 @@ function architecture() {
   s.text(940, 640, "Output: one reply, or one tool call", 16);
 
   s.box("llm", 1400, 340, 200, 90, "Model client (LiteLLM)\ntimeout, retries,\ntoken count", PURPLE);
-  s.box("vllm", 1700, 240, 220, 90, "vLLM on Kaggle GPU\nall real test runs", PURPLE);
+  s.box("vllm", 1700, 240, 220, 90, "vLLM on Kaggle GPU\nall real test runs, same\nnotebook as tau-bench", PURPLE);
   s.box("groq", 1700, 440, 220, 90, "Groq free API\nquick trials, live demo", PURPLE);
   s.box("trace", 1400, 550, 200, 80, "Langfuse\ntraces, tokens, time", GRAY);
 
-  s.arrow("screen.r", "api.l"); s.arrow("api.r", "live.l");
-  s.arrow("live.t", "mcp.b", "tool call"); s.arrow("mcp.l", "sqlite.r");
-  s.arrow("live.r", "core.l", "", { via: [[840, 280], [840, 390]] });
-  s.arrow("tau.r", "taua.l"); s.arrow("tau.l", "results.r");
-  s.arrow("taua.r", "core.l", "", { via: [[840, 675], [840, 390]] });
+  s.arrow("screen.r", "api.l", "", { both: true }); s.arrow("api.r", "live.l", "", { both: true }); s.arrow("api.t", "sqlite.b", "tickets");
+  s.arrow("live.t", "mcp.b", "tool call", { both: true }); s.arrow("mcp.l", "sqlite.r", "", { both: true });
+  s.arrow("live.r", "core.l", "", { via: [[840, 280], [840, 390]], both: true });
+  s.arrow("tau.r", "taua.l", "", { both: true }); s.arrow("tau.l", "results.r");
+  s.arrow("taua.r", "core.l", "", { via: [[840, 675], [840, 390]], both: true });
   s.arrow("understand.b", "decide.t"); s.arrow("decide.b", "check.t");
   s.arrow("check.r", "decide.r.25", "failed:\ntry again", { via: [[1240, 555], [1240, 410]] });
   s.arrow("decide.r.-20", "llm.l.-20");
   s.arrow("llm.r", "vllm.l"); s.arrow("llm.r", "groq.l"); s.arrow("llm.b", "trace.t", "", { dashed: true });
 
-  s.text(0, 800, "BANK SEARCH (tested on its own first)", 20, "#9c36b5");
-  s.box("docs", 0, 850, 200, 80, "698 bank documents", GRAY);
-  s.box("search", 280, 850, 500, 80, "Search: BM25, meaning, both, both + reranking", PURPLE);
-  s.box("recall", 900, 850, 400, 80, "Search table: recall@5, @10, @20 and time", GRAY);
-  s.arrow("docs.r", "search.l"); s.arrow("search.r", "recall.l");
+  s.text(130, 790, "PROVE IT GETS BETTER", 20, "#e03131");
+  s.box("read", 0, 840, 200, 90, "Read failed chats\nlabel each failure", RED);
+  s.box("fix", 280, 840, 200, 90, "Fix one thing\nin the core", RED);
+  s.box("again", 580, 840, 200, 90, "Run the 45\npractice tasks again", GREEN);
+  s.box("exam", 900, 840, 400, 90, "Final exam, run once\n29 hidden tasks, 3 tries each, both agents", GREEN);
+  s.box("table", 1400, 840, 200, 90, "README\nresults table", GRAY);
+  s.arrow("results.b", "read.t"); s.arrow("read.r", "fix.l"); s.arrow("fix.r", "again.l"); s.arrow("again.r", "exam.l", "when done"); s.arrow("exam.r", "table.l");
+  s.arrow("again.b", "read.b", "repeat: keep the fix only if it helps", { via: [[680, 980], [100, 980]] });
+
+  s.text(0, 1040, "BANK SEARCH (a separate test, on the laptop, no LLM)", 20, "#9c36b5");
+  s.box("docs", 0, 1090, 200, 80, "698 bank documents", GRAY);
+  s.box("search", 280, 1090, 500, 80, "Search: BM25, meaning, both, both + reranking", PURPLE);
+  s.box("recall", 900, 1090, 400, 80, "Recall@5, @10, @20 and time per search", GRAY);
+  s.arrow("docs.r", "search.l"); s.arrow("search.r", "recall.l"); s.arrow("recall.r", "table.b", "", { via: [[1500, 1130]] });
+
+  s.text(0, 1240, "BUILD AND SHIP", 20, "#1971c2");
+  s.box("commit", 0, 1290, 200, 80, "Push to main\n(GitHub)", GRAY);
+  s.box("ci", 280, 1290, 200, 80, "GitHub Actions\nlint, types, tests", BLUE);
+  s.box("docker", 580, 1290, 200, 80, "Docker image\nbuilt and tested", BLUE);
+  s.box("host", 900, 1290, 400, 80, "Live demo: one command on a laptop,\nor free hosting if it is still free", BLUE);
+  s.arrow("commit.r", "ci.l"); s.arrow("ci.r", "docker.l"); s.arrow("docker.r", "host.l");
   return s.out;
 }
 
@@ -122,7 +138,8 @@ function flow() {
   s.box("decide", 400, 260, 240, 70, "Decide\nmodel picks one next step", YELLOW);
   s.diamond("pass", 390, 390, 260, 140, "All checks\npass?", RED);
   s.diamond("retry", 40, 390, 240, 140, "Tries left?", RED);
-  s.box("stop", 40, 620, 240, 80, "Refuse politely, or\nhand over to a person", GRAY);
+  s.ellipse("stop", 30, 610, 260, 110, "Refuse politely, or\nhand over to a person.\nTicket closed", GREEN);
+  s.ellipse("closed", 1200, 615, 220, 90, "Ticket closed\ndone or refused", GREEN);
   s.diamond("kind", 390, 590, 260, 140, "Reply or\ntool call?", YELLOW);
   s.box("reply", 800, 620, 240, 80, "Send reply\nto the customer", GREEN);
   s.diamond("risky", 390, 790, 260, 140, "Above limit?\n(live demo)", RED);
@@ -135,31 +152,32 @@ function flow() {
   s.arrow("retry.b", "stop.t", "no"); s.arrow("pass.b", "kind.t", "yes");
   s.arrow("kind.r", "reply.l", "reply"); s.arrow("kind.b", "risky.t", "tool call");
   s.arrow("reply.t", "start.r", "customer answers\nin the ticket", { via: [[920, 440], [920, 45]] });
+  s.arrow("reply.r", "closed.l", "nothing left\nto do");
   s.arrow("risky.r", "person.l", "yes"); s.arrow("risky.b", "run.t", "no");
   s.arrow("person.t", "reply.b", "rejected"); s.arrow("person.b", "run.r", "approved", { via: [[920, 1025], [700, 1025]] });
   s.arrow("run.b", "result.t");
   s.arrow("result.l", "understand.l", "next run", { via: [[-40, 1155], [-40, 165]] });
 
-  s.card("checks", 1160, 10, 520, 230, ["THE 7 CHECKS", "",
+  s.card("checks", 1500, 10, 520, 230, ["THE 7 CHECKS", "",
     "1. Input is valid", "2. ID came from the customer or a tool", "3. Customer is identified",
     "4. Data belongs to this customer", "5. Customer said yes, before any change",
     "6. The rules allow it", "7. Not the same call again"], RED);
-  s.card("example", 1160, 270, 520, 370, ["EXAMPLE: exchange a keyboard", "Each line is one run of the core.", "",
+  s.card("example", 1500, 270, 520, 370, ["EXAMPLE: exchange a keyboard", "Each line is one run of the core.", "",
     "1. Reply: ask for the email", "2. Tool: find_user_id_by_email", "3. Tool: get_user_details",
     "4. Tool: get_order_details", "5. Tool: get_product_details", "6. Reply: new item and price, ask for yes", "",
     "Customer says yes.", "",
     "7. Tool: exchange_delivered_order_items", "8. Result says 'exchange requested'.", "    Reply: tell the customer it is done"], GREEN);
-  s.card("status", 1160, 670, 520, 190, ["TICKET STATUS", "",
+  s.card("status", 1500, 670, 520, 190, ["TICKET STATUS", "",
     "Working: the agent is deciding or running a tool", "Waiting for customer: needs an answer or a yes",
     "Needs approval: staff must click", "Done: the change is confirmed", "Refused: the rules do not allow it"], BLUE);
-  s.card("yes", 1160, 890, 520, 170, ["TWO DIFFERENT CHECKS", "",
+  s.card("yes", 1500, 890, 520, 170, ["TWO DIFFERENT CHECKS", "",
     "Customer yes: before every change", "Staff approval: only for risky actions,", "    after all 7 checks pass"], YELLOW);
   return s.out;
 }
 
 function schema() {
   const s = scene();
-  s.text(0, -90, "Schema: demo shop database (SQLite)", 32);
+  s.text(0, -90, "Schema: demo database (SQLite) and saved run files", 32);
   s.text(0, -42, "Proposed. Shop tables follow the tau-bench retail data model. PK = primary key, FK = link to another table.", 16, "#495057");
 
   s.card("users", 0, 40, 280, 270, ["USERS", "", "user_id  PK", "first_name, last_name", "email", "address1, address2", "city, state", "country, zip"], BLUE);
@@ -176,7 +194,12 @@ function schema() {
   s.card("approvals", 1260, 780, 280, 260, ["APPROVALS", "", "approval_id  PK", "step_id  FK", "before (JSON)", "after (JSON)", "status: pending,", "approved, rejected", "decided_at"], RED);
   s.card("checks", 840, 1150, 280, 200, ["STEP_CHECKS", "", "step_check_id  PK", "step_id  FK", "name", "passed", "reason"], RED);
 
+  s.text(0, 1100, "SAVED RUN FILES (JSON, not in the database)", 20, "#495057");
+  s.card("run", 0, 1150, 280, 290, ["RUN", "", "run_id", "agent: plain, mine", "tasks: practice, hidden", "our commit", "tau-bench commit", "model, settings", "date, seed", "raw output path"], GRAY);
+  s.card("result", 420, 1150, 280, 290, ["TASK_RESULT", "", "run_id", "task_id", "try: 1, 2 or 3", "solved", "rule_breaks", "tokens, seconds", "failure_label", "failed because of: agent,", "customer AI"], GRAY);
+
   const many = "1 to many";
+  s.arrow("run.r", "result.l", many);
   s.arrow("users.r", "orders.l", many); s.arrow("orders.r", "items.l", many);
   s.arrow("variants.l", "items.r", many); s.arrow("products.l", "variants.r", many);
   s.arrow("users.b", "methods.t", many); s.arrow("orders.b", "payments.t", many); s.arrow("methods.r", "payments.l", many);
@@ -186,12 +209,13 @@ function schema() {
 
   s.text(840, 440, "Blue: customers and orders", 18); s.text(840, 475, "Green: what the shop sells", 18);
   s.text(840, 510, "Yellow: tickets and what the agent did", 18); s.text(840, 545, "Red: checks and staff approval", 18);
+  s.text(840, 580, "Gray: proof behind every number in the README", 18);
   return s.out;
 }
 
 function api() {
   const s = scene();
-  s.text(0, -90, "API: live demo", 32);
+  s.text(0, -90, "API: live demo and benchmark", 32);
   s.text(0, -42, "Proposed. No login, because all shop data is made up. Tool names are the same as in tau-bench retail.", 16, "#495057");
 
   s.text(0, 10, "WORK SCREEN", 20, "#1971c2"); s.text(300, 10, "HTTP (FastAPI)", 20, "#1971c2"); s.text(1140, 10, "TOOLS (MCP server)", 20, "#2f9e44");
@@ -209,11 +233,15 @@ function api() {
   s.card("errors", 300, 990, 420, 150, ["ERRORS", "", "404 id not found", "409 already decided, or ticket is closed", "422 input is not valid"], WHITE);
 
   s.box("live", 840, 360, 180, 110, "Live adapter\n+ core", YELLOW);
+  s.text(1140, 810, "BENCHMARK (Python call, no HTTP)", 20, "#2f9e44");
+  s.card("bench", 1140, 850, 420, 180, ["generate_next_message(message, state)", "", "in:  customer message or tool result, state", "out: one reply or one tool call, new state", "", "tau-bench runs the tool, not our code"], GREEN);
+  s.box("taua", 840, 885, 180, 110, "tau-bench adapter\n+ same core", YELLOW);
 
   s.card("read", 1140, 60, 420, 250, ["READ", "", "find_user_id_by_email", "find_user_id_by_name_zip", "get_user_details", "get_order_details", "get_product_details", "get_item_details", "list_all_product_types"], GREEN);
   s.card("write", 1140, 340, 420, 250, ["WRITE   (needs a clear customer yes first)", "", "cancel_pending_order", "modify_pending_order_address", "modify_pending_order_items", "modify_pending_order_payment", "modify_user_address", "exchange_delivered_order_items", "return_delivered_order_items"], RED);
   s.card("other", 1140, 620, 420, 120, ["OTHER", "", "calculate", "transfer_to_human_agents"], GRAY);
 
+  s.arrow("bench.l", "taua.r", "", { both: true });
   s.arrow("listbox.r", "create.l", "", { via: [[240, 200], [240, 125]] }); s.arrow("listbox.r", "list.l", "", { via: [[240, 200], [240, 275]] });
   s.arrow("open.r", "one.l", "", { via: [[240, 512], [240, 430]] }); s.arrow("open.r", "answer.l", "", { via: [[240, 512], [240, 595]] });
   s.arrow("action.r", "decide.l"); s.arrow("ops.r", "health.l");
