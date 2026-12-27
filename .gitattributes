@@ -1,0 +1,2 @@
+# The same line endings on Windows, WSL, Kaggle and CI.
+* text=auto eol=lf

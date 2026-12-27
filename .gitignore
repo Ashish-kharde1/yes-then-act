@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+kaggle.json
 
 # Python
 .venv/
@@ -24,6 +25,10 @@ htmlcov/
 
 # Full run output is large. The summaries in results/ are committed.
 results/raw/
+
+# Local app files and logs
+.gradio/
+*.log
 
 # Private practice notes
 docs/interview-notes.md
