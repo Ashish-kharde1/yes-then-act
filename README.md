@@ -16,3 +16,7 @@ git checkout 9daa383b5fe51615248e320759c86a9e100ba5fa
 uv sync --frozen --extra knowledge
 .venv/bin/tau2 check-data
 ```
+
+## Design
+
+Open `docs/diagrams/index.html` in a browser (needs internet) to see the architecture, flow, schema and API diagrams.

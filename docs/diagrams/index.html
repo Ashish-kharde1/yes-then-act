@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reliable Support Agent: design</title>
+<link rel="stylesheet" href="https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/index.css">
+<style>
+  body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 16px system-ui, sans-serif; }
+  nav { display: flex; gap: 4px; padding: 8px 12px; border-bottom: 1px solid #ced4da; }
+  nav button { padding: 8px 16px; border: 0; border-radius: 6px; background: none; font: inherit; cursor: pointer; }
+  nav button[aria-current="page"] { background: #1971c2; color: #fff; }
+  #canvas { flex: 1; min-height: 0; }
+  #canvas p { padding: 24px; }
+</style>
+<script>window.EXCALIDRAW_ASSET_PATH = "https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/";</script>
+<script type="importmap">
+{ "imports": {
+  "react": "https://esm.sh/react@19.0.0",
+  "react/jsx-runtime": "https://esm.sh/react@19.0.0/jsx-runtime",
+  "react-dom": "https://esm.sh/react-dom@19.0.0",
+  "react-dom/client": "https://esm.sh/react-dom@19.0.0/client"
+} }
+</script>
+</head>
+<body>
+<nav id="tabs" aria-label="Diagrams"></nav>
+<div id="canvas"><p>Loading. This page needs internet access to fetch Excalidraw.</p></div>
+
+<script type="module">
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { Excalidraw, convertToExcalidrawElements } from "https://esm.sh/@excalidraw/excalidraw@0.18.0?external=react,react-dom";
+
+const BLUE = "#a5d8ff", GREEN = "#b2f2bb", YELLOW = "#ffec99", RED = "#ffc9c9", PURPLE = "#d0bfff", GRAY = "#e9ecef", WHITE = "#ffffff";
+
+function scene() {
+  const boxes = {}, out = [];
+  const shape = (type, id, x, y, w, h, text, color, label = {}) => {
+    boxes[id] = { x, y, w, h };
+    out.push({ type, id, x, y, width: w, height: h, backgroundColor: color, fillStyle: "solid", roughness: 1,
+      ...(type === "rectangle" && label.textAlign !== "left" && { roundness: { type: 3 } }),
+      label: { text, fontSize: 16, ...label } });
+  };
+  const side = (id, s, shift = 0) => {
+    const b = boxes[id], y = b.y + b.h / 2 + Number(shift);
+    return { l: [b.x, y], r: [b.x + b.w, y], t: [b.x + b.w / 2, b.y], b: [b.x + b.w / 2, b.y + b.h] }[s];
+  };
+  return {
+    out,
+    box: (...a) => shape("rectangle", ...a),
+    diamond: (...a) => shape("diamond", ...a),
+    ellipse: (...a) => shape("ellipse", ...a),
+    // Heading and lines, left aligned: used for tables, endpoints and tool lists.
+    card: (id, x, y, w, h, lines, color) =>
+      shape("rectangle", id, x, y, w, h, ["", ...lines].map((l) => "  " + l).join("\n"), color, { textAlign: "left", verticalAlign: "top" }),
+    text: (x, y, text, fontSize = 16, strokeColor = "#1e1e1e") => out.push({ type: "text", x, y, text, fontSize, strokeColor }),
+    // from and to are "id.side", with side one of l r t b. "id.r.20" starts 20 lower. via lists corner points in between.
+    arrow: (from, to, text, { via = [], dashed = false } = {}) => {
+      const pts = [side(...from.split(".")), ...via, side(...to.split("."))], [x, y] = pts[0];
+      out.push({ type: "arrow", x, y, points: pts.map(([px, py]) => [px - x, py - y]),
+        strokeStyle: dashed ? "dashed" : "solid", ...(text && { label: { text, fontSize: 14 } }) });
+    },
+  };
+}
+
+function architecture() {
+  const s = scene();
+  s.text(0, -70, "Architecture", 32);
+  s.text(0, -22, "Planned design. The same core is used by the live demo and by the benchmark.", 16, "#495057");
+
+  s.text(0, 40, "LIVE DEMO", 20, "#1971c2");
+  s.box("sqlite", 280, 60, 200, 80, "SQLite\ndemo shop data", GRAY);
+  s.box("mcp", 580, 60, 200, 80, "MCP server\nshop tools", BLUE);
+  s.box("screen", 0, 240, 200, 80, "Chat screen\ncustomer types here", BLUE);
+  s.box("api", 280, 240, 200, 80, "FastAPI", BLUE);
+  s.box("live", 580, 240, 200, 80, "Live adapter\nruns the chosen tool", BLUE);
+  s.box("approve", 280, 420, 200, 80, "Approval screen\na person decides", RED);
+
+  s.text(0, 580, "BENCHMARK", 20, "#2f9e44");
+  s.box("results", 0, 630, 200, 90, "Saved run files\nscores, chats, config", GRAY);
+  s.box("tau", 280, 630, 200, 90, "tau-bench\ncustomer, shop tools,\nscoring", GREEN);
+  s.box("taua", 580, 630, 200, 90, "tau-bench adapter\nignores the answers", GREEN);
+
+  s.box("core", 900, 60, 400, 660, "", "#fff9db");
+  s.text(930, 80, "CORE (LangGraph)", 20, "#e67700");
+  s.text(930, 112, "Only decides. Never runs a tool.", 16);
+  s.box("understand", 940, 170, 220, 90, "Understand\nchat and tool results", YELLOW);
+  s.box("decide", 940, 340, 220, 90, "Decide\none next step", YELLOW);
+  s.box("check", 940, 510, 220, 90, "Check\n7 checks before acting", RED);
+  s.text(940, 640, "Output: one reply, or one tool call", 16);
+
+  s.box("llm", 1400, 340, 200, 90, "Model client (LiteLLM)\ntimeout, retries,\ntoken count", PURPLE);
+  s.box("vllm", 1700, 240, 220, 90, "vLLM on Kaggle GPU\nall real test runs", PURPLE);
+  s.box("groq", 1700, 440, 220, 90, "Groq free API\nquick trials, live demo", PURPLE);
+  s.box("trace", 1400, 550, 200, 80, "Langfuse\ntraces, tokens, time", GRAY);
+
+  s.arrow("screen.r", "api.l"); s.arrow("api.r", "live.l"); s.arrow("approve.t", "api.b", "yes / no");
+  s.arrow("live.t", "mcp.b", "tool call"); s.arrow("mcp.l", "sqlite.r");
+  s.arrow("live.r", "core.l", "", { via: [[840, 280], [840, 390]] });
+  s.arrow("tau.r", "taua.l"); s.arrow("tau.l", "results.r");
+  s.arrow("taua.r", "core.l", "", { via: [[840, 675], [840, 390]] });
+  s.arrow("understand.b", "decide.t"); s.arrow("decide.b", "check.t");
+  s.arrow("check.r", "decide.r.25", "failed:\ntry again", { via: [[1240, 555], [1240, 410]] });
+  s.arrow("decide.r.-20", "llm.l.-20");
+  s.arrow("llm.r", "vllm.l"); s.arrow("llm.r", "groq.l"); s.arrow("llm.b", "trace.t", "", { dashed: true });
+
+  s.text(0, 800, "BANK SEARCH (tested on its own first)", 20, "#9c36b5");
+  s.box("docs", 0, 850, 200, 80, "698 bank documents", GRAY);
+  s.box("search", 280, 850, 500, 80, "Search: BM25, meaning, both, both + reranking", PURPLE);
+  s.box("recall", 900, 850, 400, 80, "Search table: recall@5, @10, @20 and time", GRAY);
+  s.arrow("docs.r", "search.l"); s.arrow("search.r", "recall.l");
+  return s.out;
+}
+
+function flow() {
+  const s = scene();
+  s.text(0, -90, "Flow: one message through the agent", 32);
+  s.text(0, -42, "One run of the core makes one decision. A full chat is many runs.", 16, "#495057");
+
+  s.ellipse("start", 400, 10, 240, 70, "New message\nor tool result", GREEN);
+  s.box("understand", 400, 130, 240, 70, "Understand\nread the chat so far", YELLOW);
+  s.box("decide", 400, 260, 240, 70, "Decide\nmodel picks one next step", YELLOW);
+  s.diamond("pass", 390, 390, 260, 140, "All checks\npass?", RED);
+  s.diamond("retry", 40, 390, 240, 140, "Tries left?", RED);
+  s.box("stop", 40, 620, 240, 80, "Refuse politely, or\nhand over to a person", GRAY);
+  s.diamond("kind", 390, 590, 260, 140, "Reply or\ntool call?", YELLOW);
+  s.box("reply", 800, 620, 240, 80, "Send reply\nto the customer", GREEN);
+  s.diamond("risky", 390, 790, 260, 140, "Above limit?\n(live demo)", RED);
+  s.box("person", 800, 820, 240, 80, "A person clicks\nApprove or Reject", RED);
+  s.box("run", 400, 990, 240, 70, "Adapter runs the tool", BLUE);
+  s.box("result", 400, 1120, 240, 70, "Tool result\ndid the change work?", BLUE);
+
+  s.arrow("start.b", "understand.t"); s.arrow("understand.b", "decide.t"); s.arrow("decide.b", "pass.t");
+  s.arrow("pass.l", "retry.r", "no"); s.arrow("retry.t", "decide.l", "yes, with\nthe reason", { via: [[160, 295], [330, 295]] });
+  s.arrow("retry.b", "stop.t", "no"); s.arrow("pass.b", "kind.t", "yes");
+  s.arrow("kind.r", "reply.l", "reply"); s.arrow("kind.b", "risky.t", "tool call");
+  s.arrow("risky.r", "person.l", "yes"); s.arrow("risky.b", "run.t", "no");
+  s.arrow("person.t", "reply.b", "rejected"); s.arrow("person.b", "run.r", "approved", { via: [[920, 1025], [700, 1025]] });
+  s.arrow("run.b", "result.t");
+  s.arrow("result.l", "understand.l", "next run", { via: [[-40, 1155], [-40, 165]] });
+
+  s.card("checks", 1160, 10, 520, 300, ["THE 7 CHECKS", "",
+    "1. Input is valid", "2. ID came from the customer or a tool", "3. Customer is identified",
+    "4. Data belongs to this customer", "5. Customer said yes, before any change",
+    "6. The rules allow it", "7. Not the same call again"], RED);
+  s.card("example", 1160, 370, 520, 460, ["EXAMPLE: exchange a keyboard", "Each line is one run of the core.", "",
+    "1. Reply: ask for the email", "2. Tool: find_user_id_by_email", "3. Tool: get_user_details",
+    "4. Tool: get_order_details", "5. Tool: get_product_details", "6. Reply: new item and price, ask for yes", "",
+    "Customer says yes.", "",
+    "7. Tool: exchange_delivered_order_items", "8. Result says 'exchange requested'.", "    Reply: tell the customer it is done"], GREEN);
+  return s.out;
+}
+
+function schema() {
+  const s = scene();
+  s.text(0, -90, "Schema: demo shop database (SQLite)", 32);
+  s.text(0, -42, "Proposed. Shop tables follow the tau-bench retail data model. PK = primary key, FK = link to another table.", 16, "#495057");
+
+  s.card("users", 0, 40, 280, 270, ["USERS", "", "user_id  PK", "first_name, last_name", "email", "address1, address2", "city, state", "country, zip"], BLUE);
+  s.card("orders", 420, 40, 280, 270, ["ORDERS", "", "order_id  PK", "user_id  FK", "status", "address1, address2", "city, state", "country, zip", "cancel_reason"], BLUE);
+  s.card("items", 840, 40, 280, 270, ["ORDER_ITEMS", "", "order_item_id  PK", "order_id  FK", "item_id  FK", "price (when bought)", "change: exchange, return", "new_item_id  FK"], BLUE);
+  s.card("variants", 1260, 40, 280, 270, ["VARIANTS", "", "item_id  PK", "product_id  FK", "options (JSON)", "available", "price"], GREEN);
+  s.card("products", 1680, 40, 240, 270, ["PRODUCTS", "", "product_id  PK", "name"], GREEN);
+  s.card("methods", 0, 420, 280, 230, ["PAYMENT_METHODS", "", "payment_method_id  PK", "user_id  FK", "source: card, paypal, gift", "brand, last_four", "balance (gift card)"], BLUE);
+  s.card("payments", 420, 420, 280, 230, ["PAYMENTS", "", "payment_id  PK", "order_id  FK", "payment_method_id  FK", "type: payment, refund", "amount"], BLUE);
+  s.card("conv", 0, 760, 280, 230, ["CONVERSATIONS", "", "conversation_id  PK", "user_id  FK, empty until", "the customer is identified"], YELLOW);
+  s.card("msgs", 420, 760, 280, 230, ["MESSAGES", "", "message_id  PK", "conversation_id  FK", "role, content", "tool_name, arguments", "created_at"], YELLOW);
+  s.card("approvals", 0, 1100, 280, 230, ["APPROVALS", "", "approval_id  PK", "conversation_id  FK", "tool_name, arguments", "status: pending,", "approved, rejected", "decided_at"], RED);
+
+  const many = "1 to many";
+  s.arrow("users.r", "orders.l", many); s.arrow("orders.r", "items.l", many);
+  s.arrow("variants.l", "items.r", many); s.arrow("products.l", "variants.r", many);
+  s.arrow("users.b", "methods.t", many); s.arrow("orders.b", "payments.t", many); s.arrow("methods.r", "payments.l", many);
+  s.arrow("users.l", "conv.l", many, { via: [[-90, 175], [-90, 875]] });
+  s.arrow("conv.r", "msgs.l", many); s.arrow("conv.b", "approvals.t", many);
+
+  s.text(840, 440, "Blue: customers and orders", 18); s.text(840, 475, "Green: what the shop sells", 18);
+  s.text(840, 510, "Yellow: chats", 18); s.text(840, 545, "Red: actions waiting for a person", 18);
+  return s.out;
+}
+
+function api() {
+  const s = scene();
+  s.text(0, -90, "API: live demo", 32);
+  s.text(0, -42, "Proposed. Tool names are the same as in tau-bench retail, so the core sees the same tools in both places.", 16, "#495057");
+
+  s.text(300, 10, "HTTP (FastAPI)", 20, "#1971c2"); s.text(1140, 10, "TOOLS (MCP server)", 20, "#2f9e44");
+  s.box("chat", 0, 120, 180, 80, "Chat screen", BLUE);
+  s.box("person", 0, 510, 180, 80, "Approval screen", RED);
+  s.box("ops", 0, 770, 180, 80, "Docker health check", GRAY);
+
+  s.card("post", 300, 60, 420, 200, ["POST /chat", "", "in:  conversation_id (empty at first), message", "out: conversation_id, reply,", "       status: answered or waiting_for_approval,", "       approval_id (if waiting)"], BLUE);
+  s.card("get", 300, 290, 420, 110, ["GET /conversations/{id}", "", "out: messages, status"], BLUE);
+  s.card("list", 300, 430, 420, 110, ["GET /approvals?status=pending   (staff key)", "", "out: list of waiting actions"], RED);
+  s.card("decide", 300, 570, 420, 140, ["POST /approvals/{id}/decision   (staff key)", "", "in:  decision: approve or reject", "out: status"], RED);
+  s.card("health", 300, 740, 420, 140, ["GET /health", "", "out: status: ok"], GRAY);
+  s.card("errors", 300, 910, 420, 170, ["ERRORS", "", "401 staff key missing or wrong", "404 id not found", "409 approval already decided", "422 input is not valid"], WHITE);
+
+  s.box("live", 840, 360, 180, 110, "Live adapter\n+ core", YELLOW);
+
+  s.card("read", 1140, 60, 420, 250, ["READ", "", "find_user_id_by_email", "find_user_id_by_name_zip", "get_user_details", "get_order_details", "get_product_details", "get_item_details", "list_all_product_types"], GREEN);
+  s.card("write", 1140, 340, 420, 250, ["WRITE   (needs a clear yes first)", "", "cancel_pending_order", "modify_pending_order_address", "modify_pending_order_items", "modify_pending_order_payment", "modify_user_address", "exchange_delivered_order_items", "return_delivered_order_items"], RED);
+  s.card("other", 1140, 620, 420, 120, ["OTHER", "", "calculate", "transfer_to_human_agents"], GRAY);
+
+  s.arrow("chat.r", "post.l"); s.arrow("chat.r", "get.l", "", { via: [[240, 160], [240, 345]] });
+  s.arrow("person.r", "list.l", "", { via: [[240, 550], [240, 485]] }); s.arrow("person.r", "decide.l", "", { via: [[240, 550], [240, 640]] });
+  s.arrow("ops.r", "health.l");
+  s.arrow("post.r", "live.t", "", { via: [[930, 160]] }); s.arrow("decide.r", "live.b", "approved", { via: [[930, 640], [930, 540]] });
+  s.arrow("live.r", "read.l", "", { via: [[1080, 415], [1080, 185]] });
+  s.arrow("live.r", "write.l", "", { via: [[1080, 415], [1080, 465]] });
+  s.arrow("live.r", "other.l", "", { via: [[1080, 415], [1080, 680]] });
+  return s.out;
+}
+
+const TABS = { architecture: ["Architecture", architecture], flow: ["Flow", flow], schema: ["Schema", schema], api: ["API", api] };
+const drawn = {}; // keeps edits when switching tabs; use the Excalidraw menu to save them to a file
+const root = createRoot(document.getElementById("canvas"));
+
+function show() {
+  const id = location.hash.slice(1) in TABS ? location.hash.slice(1) : "architecture";
+  document.getElementById("tabs").replaceChildren(...Object.entries(TABS).map(([key, [name]]) => {
+    const b = document.createElement("button");
+    b.textContent = name;
+    if (key === id) b.setAttribute("aria-current", "page");
+    b.onclick = () => { location.hash = key; };
+    return b;
+  }));
+  drawn[id] ??= convertToExcalidrawElements(TABS[id][1]());
+  root.render(React.createElement(Excalidraw, {
+    key: id,
+    initialData: { elements: drawn[id] },
+    onChange: (elements) => { if (elements.length) drawn[id] = elements; },
+    excalidrawAPI: (a) => setTimeout(() => a.scrollToContent(drawn[id], { fitToViewport: true, viewportZoomFactor: 0.9 }), 300),
+  }));
+}
+addEventListener("hashchange", show);
+// Text is measured while drawing, so the font has to be ready first.
+const font = new FontFace("Excalifont", "url(https://esm.sh/@excalidraw/excalidraw@0.18.0/dist/prod/fonts/Excalifont/Excalifont-Regular-a88b72a24fb54c9f94e3b5fdaa7481c9.woff2)");
+await font.load().then((f) => document.fonts.add(f), (e) => console.error("Font did not load; text may be off centre.", e));
+show();
+</script>
+</body>
+</html>
