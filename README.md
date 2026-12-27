@@ -1,9 +1,28 @@
 # Reliable Support Agent
 
-A customer support agent that does real tasks correctly and stops when it should not act.
-It is measured on [tau-bench](https://github.com/sierra-research/tau2-bench) retail tasks: a plain agent first, then the improved one.
+An AI agent that completes customer requests, with safety checks and measured reliability.
 
-**Status:** setup. No results yet.
+It reads the shop's rules, looks up the customer's order, makes the change, and stops when it should not act. A mistake changes a real order, so the main work here is finding where a plain agent fails, fixing it, and measuring the difference.
+
+## Results
+
+None yet. This table will be filled only from saved runs.
+
+| | Plain agent | This agent |
+|---|---|---|
+| Hidden tasks solved (29 tasks, 3 tries each) | | |
+| Solved in all 3 tries | | |
+| Rule-breaking actions | | |
+| Trick attempts blocked | | |
+| Tokens and time per task | | |
+
+## Design
+
+Open `docs/diagrams/index.html` in a browser (needs internet) for the architecture, flow, schema and API diagrams. This is the planned design. The agent is not built yet.
+
+## How it is measured
+
+Both agents run the retail tasks of [tau-bench](https://github.com/sierra-research/tau2-bench), with the same free open model and the same settings. Only the tasks that need no paid AI judge are used, and the simulated customer also runs on a free model. These are **not official scores** and must not be compared with the tau-bench leaderboard.
 
 ## Benchmark setup
 
@@ -16,7 +35,3 @@ git checkout 9daa383b5fe51615248e320759c86a9e100ba5fa
 uv sync --frozen --extra knowledge
 .venv/bin/tau2 check-data
 ```
-
-## Design
-
-Open `docs/diagrams/index.html` in a browser (needs internet) to see the architecture, flow, schema and API diagrams.
