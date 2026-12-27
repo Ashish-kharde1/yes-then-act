@@ -1,6 +1,35 @@
+# Secrets. Only .env.example is committed.
 .env
+.env.*
+!.env.example
+
+# Python
 .venv/
 __pycache__/
+*.egg-info/
+dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Built again from code: demo database, search index, model files
+*.db
+*.sqlite3
+*.faiss
+*.safetensors
+*.gguf
+
+# Full run output is large. The summaries in results/ are committed.
+results/raw/
+
+# Private practice notes
+docs/interview-notes.md
+
+# Editor and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
