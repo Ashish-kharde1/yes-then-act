@@ -23,8 +23,9 @@ htmlcov/
 *.safetensors
 *.gguf
 
-# Full run output is large. The summaries in results/ are committed.
+# Full run output is large: put downloaded runs and zips in results/raw/. Summaries in results/ are committed.
 results/raw/
+*.zip
 
 # Web UI packages and logs
 node_modules/
