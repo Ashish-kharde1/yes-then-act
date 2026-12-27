@@ -26,8 +26,8 @@ htmlcov/
 # Full run output is large. The summaries in results/ are committed.
 results/raw/
 
-# Local app files and logs
-.gradio/
+# Web UI packages and logs
+node_modules/
 *.log
 
 # Private practice notes
