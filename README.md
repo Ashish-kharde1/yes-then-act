@@ -1,4 +1,4 @@
-# Reliable Support Agent
+# YesThenAct
 
 An AI agent that completes customer requests, with safety checks and measured reliability.
 
@@ -18,7 +18,7 @@ None yet. This table will be filled only from saved runs.
 
 ## Design
 
-Open `docs/diagrams/index.html` in a browser (needs internet) for the architecture, flow, schema and API diagrams. This is the planned design. The agent is not built yet.
+Open `docs/diagrams/index.html` in a browser (needs internet) for the architecture, flow, schema and API diagrams, made with the Excalidraw SDK. This is the planned design. The agent is not built yet.
 
 ## How it is measured
 
