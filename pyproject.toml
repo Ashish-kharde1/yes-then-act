@@ -1,0 +1,32 @@
+[project]
+name = "yes-then-act"
+version = "0.1.0"
+description = "An AI agent that completes customer requests, with safety checks and measured reliability."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12,<3.14"  # the versions tau-bench supports
+dependencies = []
+
+[dependency-groups]
+dev = ["mypy>=2.5.0", "pre-commit>=4.7.0", "pytest>=9.2.0", "ruff>=0.17.8"]
+
+[build-system]
+requires = ["uv_build>=0.9.17,<0.10"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["notebooks"]  # Kaggle runner only, no project logic inside
+
+[tool.ruff.lint]
+# Errors, unused code, import order, old syntax, likely bugs, missing type hints.
+select = ["E", "F", "I", "UP", "B", "ANN"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
