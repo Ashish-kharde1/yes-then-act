@@ -26,3 +26,29 @@ One short part for each piece, added when the piece is built.
 - pre-commit works only after `uv run pre-commit install` on that computer, and `git commit --no-verify` skips it. CI still catches the problem.
 - CI runs after the push, so it reports a problem on `main` but does not block it.
 - Green checks do not mean the agent is good. Real model runs happen on Kaggle, not in CI.
+
+## 2. The agent loop
+
+**What it does:** takes the chat so far and returns one decision: a reply to the customer, or one tool call.
+
+**The flow**, for the customer message "Cancel my order #W1":
+
+1. `core/chat.py` holds the chat as a list of events: customer message, reply, tool call, tool result.
+2. `core/decide.py` puts the shop rules in front of that list and asks the model.
+3. `llm/client.py` sends the request, with a time limit and a few retries, and counts the tokens.
+4. `read_answer` in `core/decide.py` turns the answer into a `Reply` or a `ToolCall`, for example `get_order(#W1)`.
+5. The caller runs the tool, adds the result to the chat, and asks again. After a reply, it waits for the customer.
+
+Step 5 is the loop. It is not part of the agent: tau-bench or the live demo does it. `tests/unit/test_agent_loop.py` has a small version with a fake model and a fake shop.
+
+**Why this way**
+
+- The agent only decides, so the same agent works in the benchmark and in the live demo.
+- The model remembers nothing between questions, so every question holds the whole chat.
+- There is no LangGraph yet, so the loop is easy to see. It comes with the checks in Phase 3.
+
+**What can go wrong**
+
+- The model gives two tool calls, broken JSON, an empty answer or half an answer: `BadAnswerError` says which one. Nothing is guessed or repaired.
+- The model server is busy or slow: the client tries again a few times, then raises the error. A wrong request fails at once.
+- The agent acts without a "yes" or uses a made-up ID: **nothing stops it yet**, on purpose. The baseline must show these mistakes first.
