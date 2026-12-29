@@ -35,3 +35,13 @@ git checkout 9daa383b5fe51615248e320759c86a9e100ba5fa
 uv sync --frozen --extra knowledge
 .venv/bin/tau2 check-data
 ```
+
+## Development
+
+Needs [uv](https://docs.astral.sh/uv/). It installs the exact versions in `uv.lock`.
+
+```bash
+uv sync
+uv run pre-commit install   # checks lint, format and types before each commit
+uv run pytest
+```
