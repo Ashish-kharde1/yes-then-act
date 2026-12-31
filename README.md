@@ -18,7 +18,7 @@ None yet. This table will be filled only from saved runs.
 
 ## Design
 
-Open `docs/diagrams/index.html` in a browser (needs internet) for the architecture, flow, schema and API diagrams, made with the Excalidraw SDK. This is the planned design. The agent is not built yet.
+Open `docs/diagrams/index.html` in a browser (needs internet) for the architecture, flow, schema and API diagrams, made with the Excalidraw SDK. This is the planned design. So far, the plain agent works inside tau-bench. The safety checks and the live demo are not built yet.
 
 ## How it is measured
 
