@@ -52,3 +52,31 @@ Step 5 is the loop. It is not part of the agent: tau-bench or the live demo does
 - The model gives two tool calls, broken JSON, an empty answer or half an answer: `BadAnswerError` says which one. Nothing is guessed or repaired.
 - The model server is busy or slow: the client tries again a few times, then raises the error. A wrong request fails at once.
 - The agent acts without a "yes" or uses a made-up ID: **nothing stops it yet**, on purpose. The baseline must show these mistakes first.
+
+## 3. The tau-bench adapter
+
+**What it does:** lets our agent take the tau-bench exam. It translates between tau-bench's messages and ours, like a travel plug.
+
+**The flow**, for one turn in `adapters/tau_bench.py`:
+
+1. tau-bench calls `generate_next_message` with a new message, from the customer or from the shop.
+2. `from_tau2` turns it into one of our chat events, and it is added to the chat.
+3. `decide()` picks the next step. The adapter has no logic of its own here.
+4. `to_tau2` turns the decision back into tau-bench's format, with the token count and the raw model answer.
+5. tau-bench runs the tool or passes the reply to the customer.
+
+**Three rules**
+
+| Rule | How | Why |
+|---|---|---|
+| The chat ends after a transfer to a human | `additional_stop_tool_names`: tau-bench runs the transfer, then stops | In Phase 0 one customer argued after the transfer until the message limit |
+| The agent never sees the answers | `create_agent` ignores the `task` that tau-bench sends | The task holds the correct actions |
+| A broken model answer counts as our mistake | It is sent as `agent_error`, with score 0 and the chat saved | If we raised the error, tau-bench would start the task again and call it an infrastructure problem |
+
+**Why this way:** `core/` knows nothing about tau-bench, so the live demo can use the same agent with another adapter.
+
+**What can go wrong**
+
+- The run is started with `tau2` instead of `python -m yes_then_act.adapters.tau_bench`: tau-bench does not know our agent and says so.
+- The model server stays down after all retries: that is a real infrastructure problem, and tau-bench reports it as one.
+- After a transfer, the shop rules also ask for a goodbye message. The chat ends before it, for the plain and the improved agent alike. The score does not depend on it.

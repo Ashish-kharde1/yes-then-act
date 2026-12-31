@@ -12,7 +12,13 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["mypy>=2.5.0", "pre-commit>=4.7.0", "pytest>=9.2.0", "ruff>=0.17.8"]
+dev = [
+    "mypy>=2.5.0",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "tau2",
+]
 
 [build-system]
 requires = ["uv_build>=0.9.17,<0.10"]
@@ -30,8 +36,15 @@ select = ["E", "F", "I", "UP", "B", "ANN"]
 strict = true
 files = ["src", "tests"]
 
+[[tool.mypy.overrides]]
+module = "tau2.*"  # has type hints, but no py.typed file that says so
+follow_untyped_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
 # LiteLLM's own answer objects cause this warning. The values we read from them are tested.
 filterwarnings = ["ignore:Pydantic serializer warnings:UserWarning"]
+
+[tool.uv.sources]
+tau2 = { git = "https://github.com/sierra-research/tau2-bench.git", rev = "9daa383b5fe51615248e320759c86a9e100ba5fa" }

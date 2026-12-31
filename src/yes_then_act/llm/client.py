@@ -70,4 +70,5 @@ class LiteLLMModel:
             cut_off=choice.finish_reason == "length",
             tokens_in=response.usage.prompt_tokens,
             tokens_out=response.usage.completion_tokens,
+            raw=response.to_dict(),
         )

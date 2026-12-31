@@ -45,3 +45,5 @@ uv sync
 uv run pre-commit install   # checks lint, format and types before each commit
 uv run pytest
 ```
+
+The tau-bench tests are skipped unless `TAU2_DATA_DIR` points to the `data` folder of the benchmark setup above, for example `TAU2_DATA_DIR=~/tau2-bench/data uv run pytest`. On Windows, also set `PYTHONUTF8=1`. CI always runs them.

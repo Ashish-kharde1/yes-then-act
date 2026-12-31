@@ -35,8 +35,9 @@ TWO_CALLS = ModelAnswer(tool_calls=calls("a", "{}").tool_calls + calls("b", "{}"
     ],
 )
 def test_bad_answer_gives_a_clear_error(answer: ModelAnswer, problem: str) -> None:
-    with pytest.raises(BadAnswerError, match=problem):
+    with pytest.raises(BadAnswerError, match=problem) as error:
         read_answer(answer)
+    assert error.value.answer is answer
 
 
 def test_model_gets_the_rules_and_the_whole_chat() -> None:
@@ -52,7 +53,7 @@ def test_model_gets_the_rules_and_the_whole_chat() -> None:
     step = decide(model, "Only cancel {pending} orders.", [], chat)
 
     assert step.decision == Reply(text="You are welcome.")
-    assert (step.tokens_in, step.tokens_out) == (10, 2)
+    assert (step.answer.tokens_in, step.answer.tokens_out) == (10, 2)
     assert chat == before
     system, *messages = model.questions[0]
     assert system["role"] == "system"

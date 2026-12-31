@@ -21,4 +21,14 @@ jobs:
       - run: uv run --locked ruff check
       - run: uv run --locked ruff format --check
       - run: uv run --locked mypy
+      # The shop's data. The tau-bench code itself comes from uv.lock, at the same commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: sierra-research/tau2-bench
+          ref: 9daa383b5fe51615248e320759c86a9e100ba5fa
+          path: tau2-bench
+          sparse-checkout: data/tau2/domains/retail
+          persist-credentials: false
       - run: uv run --locked pytest
+        env:
+          TAU2_DATA_DIR: ${{ github.workspace }}/tau2-bench/data

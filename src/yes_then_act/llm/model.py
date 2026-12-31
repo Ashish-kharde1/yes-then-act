@@ -18,6 +18,7 @@ class ModelAnswer(BaseModel):
     cut_off: bool = False  # the model hit its token limit in the middle of the answer
     tokens_in: int = 0
     tokens_out: int = 0
+    raw: dict[str, Any] = {}  # everything the server sent, saved for reading failed chats
 
 
 class Model(Protocol):

@@ -89,6 +89,7 @@ def test_text_answer_and_token_count(server: FakeServer) -> None:
     result = client(server).ask(HELLO, [])
     assert (result.text, result.tool_calls, result.cut_off) == ("Hello", [], False)
     assert (result.tokens_in, result.tokens_out) == (11, 3)
+    assert result.raw["choices"][0]["message"]["content"] == "Hello"
 
 
 def test_tool_call_answer_and_what_is_sent(server: FakeServer) -> None:
