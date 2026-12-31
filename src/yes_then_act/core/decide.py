@@ -10,7 +10,8 @@ from pydantic import BaseModel
 from yes_then_act.core.chat import ChatEvent, Decision, Reply, ToolCall, to_model_message
 from yes_then_act.llm.model import Model, ModelAnswer
 
-PROMPT = files("yes_then_act.core").joinpath("prompts/plain_agent_v1.md").read_text("utf-8")
+# tau-bench's standard instructions, word for word: docs/decisions/003-plain-agent-instructions.md
+PROMPT = files("yes_then_act.core").joinpath("prompts/plain_agent_v2.md").read_text("utf-8").strip()
 
 
 class BadAnswerError(ValueError):

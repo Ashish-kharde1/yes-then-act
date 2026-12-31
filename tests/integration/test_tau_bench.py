@@ -10,6 +10,7 @@ if "TAU2_DATA_DIR" not in os.environ:
     pytest.skip("TAU2_DATA_DIR is not set, see README", allow_module_level=True)
 
 from tau2 import cli
+from tau2.agent.llm_agent import AGENT_INSTRUCTION, SYSTEM_PROMPT
 from tau2.data_model.message import AssistantMessage, Message, ToolMessage, UserMessage
 from tau2.data_model.simulation import SimulationRun, TerminationReason
 from tau2.data_model.tasks import Task
@@ -21,6 +22,7 @@ from tau2.user.user_simulator_base import HalfDuplexUser, UserState
 
 from tests.fakes import FakeModel, calls, says
 from yes_then_act.adapters import tau_bench
+from yes_then_act.core.decide import PROMPT
 from yes_then_act.llm.model import ModelAnswer
 
 ORDER = "#W5272531"
@@ -131,6 +133,11 @@ def test_bad_answer_is_an_agent_error_and_not_hidden(monkeypatch: pytest.MonkeyP
     assert isinstance(last, AssistantMessage)
     assert last.content is not None and "not valid JSON" in last.content
     assert last.raw_data == {"id": "r1"}
+
+
+def test_instructions_are_the_standard_ones() -> None:
+    standard = SYSTEM_PROMPT.format(agent_instruction=AGENT_INSTRUCTION, domain_policy="RULES")
+    assert PROMPT.format(policy="RULES") == standard
 
 
 def test_agent_never_sees_the_answers(monkeypatch: pytest.MonkeyPatch) -> None:

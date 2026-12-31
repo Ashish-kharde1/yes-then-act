@@ -34,7 +34,7 @@ One short part for each piece, added when the piece is built.
 **The flow**, for the customer message "Cancel my order #W1":
 
 1. `core/chat.py` holds the chat as a list of events: customer message, reply, tool call, tool result.
-2. `core/decide.py` puts the shop rules in front of that list and asks the model.
+2. `core/decide.py` puts the instructions and the shop rules in front of that list and asks the model. It does this again for every step.
 3. `llm/client.py` sends the request, with a time limit and a few retries, and counts the tokens.
 4. `read_answer` in `core/decide.py` turns the answer into a `Reply` or a `ToolCall`, for example `get_order(#W1)`.
 5. The caller runs the tool, adds the result to the chat, and asks again. After a reply, it waits for the customer.
