@@ -78,7 +78,7 @@ function architecture() {
 
   s.text(0, 580, "BENCHMARK", 20, "#2f9e44");
   s.box("results", 0, 630, 200, 90, "Saved run files\nscores, chats, config", GRAY);
-  s.box("tau", 280, 630, 200, 90, "tau-bench\nAI customer, shop\ntools, scoring", GREEN);
+  s.box("tau", 280, 630, 200, 90, "tau-bench\nAI customer (vLLM),\nshop tools, scoring", GREEN);
   s.box("taua", 580, 630, 200, 90, "tau-bench adapter\nignores the answers", GREEN);
 
   s.box("core", 900, 60, 400, 660, "", "#fff9db");
@@ -90,7 +90,7 @@ function architecture() {
   s.text(940, 640, "Output: one reply, or one tool call", 16);
 
   s.box("llm", 1400, 340, 200, 90, "Model client (LiteLLM)\ntimeout, retries,\ntoken count", PURPLE);
-  s.box("vllm", 1700, 240, 220, 90, "vLLM on Kaggle GPU\nall real test runs, same\nnotebook as tau-bench", PURPLE);
+  s.box("kaggle", 1700, 240, 220, 90, "llama.cpp on Kaggle GPU\nall real test runs, same\nnotebook as tau-bench", PURPLE);
   s.box("groq", 1700, 440, 220, 90, "Groq free API\nquick trials, live demo", PURPLE);
   s.box("trace", 1400, 550, 200, 80, "Langfuse\ntraces, tokens, time", GRAY);
 
@@ -102,7 +102,7 @@ function architecture() {
   s.arrow("understand.b", "decide.t"); s.arrow("decide.b", "check.t");
   s.arrow("check.r", "decide.r.25", "failed:\ntry again", { via: [[1240, 555], [1240, 410]] });
   s.arrow("decide.r.-20", "llm.l.-20");
-  s.arrow("llm.r", "vllm.l"); s.arrow("llm.r", "groq.l"); s.arrow("llm.b", "trace.t", "", { dashed: true });
+  s.arrow("llm.r", "kaggle.l"); s.arrow("llm.r", "groq.l"); s.arrow("llm.b", "trace.t", "", { dashed: true });
 
   s.text(130, 790, "PROVE IT GETS BETTER", 20, "#e03131");
   s.box("read", 0, 840, 200, 90, "Read failed chats\nlabel each failure", RED);
