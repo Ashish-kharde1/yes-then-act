@@ -29,8 +29,17 @@ line-length = 100
 extend-exclude = ["notebooks"]  # Kaggle runner only, no project logic inside
 
 [tool.ruff.lint]
-# Errors, unused code, import order, old syntax, likely bugs, missing type hints.
-select = ["E", "F", "I", "UP", "B", "ANN"]
+# Errors, unused code, import order, old syntax, likely bugs, missing type hints, banned imports.
+select = ["E", "F", "I", "UP", "B", "ANN", "TID251"]
+
+# The agent must work without tau-bench, so the live demo can use the same one.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"tau2".msg = "Only adapters/ may use tau-bench."
+"yes_then_act.adapters".msg = "The agent must not know its adapters."
+
+[tool.ruff.lint.per-file-ignores]
+"src/yes_then_act/adapters/**" = ["TID251"]
+"tests/**" = ["TID251"]
 
 [tool.mypy]
 strict = true

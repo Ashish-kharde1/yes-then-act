@@ -1,5 +1,7 @@
 # YesThenAct
 
+[![CI](https://github.com/Ashish-kharde1/yes-then-act/actions/workflows/ci.yml/badge.svg)](https://github.com/Ashish-kharde1/yes-then-act/actions/workflows/ci.yml)
+
 An AI agent that completes customer requests, with safety checks and measured reliability.
 
 It reads the shop's rules, looks up the customer's order, makes the change, and stops when it should not act. A mistake changes a real order, so the main work here is finding where a plain agent fails, fixing it, and measuring the difference.
@@ -19,6 +21,20 @@ None yet. This table will be filled only from saved runs.
 ## Design
 
 Open `docs/diagrams/index.html` in a browser (needs internet) for the architecture, flow, schema and API diagrams, made with the Excalidraw SDK. This is the planned design. So far, the plain agent works inside tau-bench. The safety checks and the live demo are not built yet.
+
+Code is split by what it is allowed to know:
+
+```
+src/yes_then_act/
+├── core/       the agent: reads the chat and decides one next step
+├── llm/        sends the chat to a model, with a time limit and retries
+└── adapters/   connects the agent to tau-bench, later also to the live demo
+notebooks/      runs on Kaggle GPUs
+tests/          unit/ for single parts, integration/ for parts working together
+docs/           how each part works, and why it was chosen
+```
+
+`core/` and `llm/` must not import tau-bench or an adapter. Ruff fails if they do, so the tested agent and the demo agent stay the same.
 
 ## How it is measured
 

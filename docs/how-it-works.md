@@ -73,7 +73,7 @@ Step 5 is the loop. It is not part of the agent: tau-bench or the live demo does
 | The agent never sees the answers | `create_agent` ignores the `task` that tau-bench sends | The task holds the correct actions |
 | A broken model answer counts as our mistake | It is sent as `agent_error`, with score 0 and the chat saved | If we raised the error, tau-bench would start the task again and call it an infrastructure problem |
 
-**Why this way:** `core/` knows nothing about tau-bench, so the live demo can use the same agent with another adapter.
+**Why this way:** `core/` knows nothing about tau-bench, so the live demo can use the same agent with another adapter. `ruff check` fails if `core/` or `llm/` imports tau-bench or an adapter.
 
 **What can go wrong**
 
